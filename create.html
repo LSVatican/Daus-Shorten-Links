@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daus Shorten Links - Create</title>
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    <div style="margin-bottom: 20px;">
+        <a href="index.html" class="btn btn-secondary">← Kembali</a>
+    </div>
+    
+    <h2 style="margin-bottom: 20px;">Perpendek Link Baru</h2>
+
+    <form id="shortenForm">
+        <div class="form-group">
+            <label for="title">Title Link</label>
+            <input type="text" id="title" required placeholder="Contoh: TikTok Profil Saya">
+        </div>
+
+        <div class="form-group">
+            <label for="originalUrl">URL Asli</label>
+            <input type="url" id="originalUrl" required placeholder="https://example.com/link-panjang">
+        </div>
+
+        <div class="form-group">
+            <label for="customSlug">Nama Link (Custom Slug)</label>
+            <div class="slug-input">
+                <span class="slug-prefix" id="domainPrefix">https://domain.com/</span>
+                <input type="text" id="customSlug" required placeholder="link-saya">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="expiry">Durasi Aktif (Waktu Bawaan Browser)</label>
+            <input type="datetime-local" id="expiry" required>
+        </div>
+
+        <button type="submit" class="btn" style="width: 100%;">Proses Shorten Link</button>
+    </form>
+
+    <div id="loadingBox">
+        <p style="text-align: center; margin-bottom: 8px; font-size: 13px; color: #ccc;">Memproses shorten link...</p>
+        <div class="progress-bar-bg">
+            <div class="progress-bar" id="progressBar">0%</div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Dibuat oleh Daus Dopo</p>
+    </footer>
+</div>
+
+<script src="script.js"></script>
+<script>
+    document.getElementById("domainPrefix").innerText = window.location.origin + "/";
+    document.getElementById("shortenForm").addEventListener("submit", handleCreateLink);
+</script>
+</body>
+</html>
