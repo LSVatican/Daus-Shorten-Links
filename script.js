@@ -5,7 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 // Fungsi untuk memeriksa URL dan melakukan Redirect Otomatis
 function checkAndRedirect() {
-    const searchParam = window.location.search; // Mengambil string query seperti "?/nama-link"
+    const searchParam = window.location.search; // Mengambil query "?/nama-link"
     
     if (searchParam.startsWith("?/")) {
         const slug = searchParam.replace("?/", "").trim();
@@ -14,21 +14,25 @@ function checkAndRedirect() {
 
         if (foundLink) {
             const now = new Date().getTime();
-            const expiryTime = new Date(foundLink.expiry).getTime();
 
-            if (now > expiryTime) {
-                document.body.innerHTML = `
-                    <div style="color: white; text-align: center; margin-top: 50px; font-family: sans-serif;">
-                        <h2 style="color: #ff004f;">Link Kedaluwarsa!</h2>
-                        <p>Maaf, link ini sudah tidak aktif lagi.</p>
-                        <br>
-                        <a href="${window.location.origin}" style="color: #25f4ee;">Kembali ke Beranda</a>
-                    </div>
-                `;
-            } else {
-                // Pengalihan Otomatis ke Link Asli
-                window.location.href = foundLink.originalUrl;
+            // Cek apakah link memiliki durasi custom dan sudah kedaluwarsa
+            if (foundLink.durationType === "custom" && foundLink.expiry) {
+                const expiryTime = new Date(foundLink.expiry).getTime();
+                if (now > expiryTime) {
+                    document.body.innerHTML = `
+                        <div style="color: white; text-align: center; margin-top: 50px; font-family: sans-serif;">
+                            <h2 style="color: #ff004f;">Link Kedaluwarsa!</h2>
+                            <p>Maaf, link ini sudah tidak aktif lagi.</p>
+                            <br>
+                            <a href="${window.location.origin}" style="color: #25f4ee;">Kembali ke Beranda</a>
+                        </div>
+                    `;
+                    return;
+                }
             }
+
+            // Pengalihan Otomatis ke Link Asli jika permanen atau belum kedaluwarsa
+            window.location.href = foundLink.originalUrl;
         } else {
             document.body.innerHTML = `
                 <div style="color: white; text-align: center; margin-top: 50px; font-family: sans-serif;">
@@ -68,8 +72,16 @@ function renderList() {
     const now = new Date().getTime();
 
     links.forEach((item, index) => {
-        const expiryTime = new Date(item.expiry).getTime();
-        const isExpired = now > expiryTime;
+        let expiryText = "";
+        let isExpired = false;
+
+        if (item.durationType === "permanent") {
+            expiryText = "<b style='color:#25f4ee;'>Permanen</b>";
+        } else if (item.expiry) {
+            const expiryTime = new Date(item.expiry).getTime();
+            isExpired = now > expiryTime;
+            expiryText = `${new Date(item.expiry).toLocaleString('id-ID')} ${isExpired ? '<b style="color:#ff004f;">(Kedaluwarsa)</b>' : ''}`;
+        }
 
         const card = document.createElement("div");
         card.className = "link-card";
@@ -78,7 +90,7 @@ function renderList() {
             <div class="link-info">
                 <p><strong>Link Pendek:</strong> <a href="${item.shortUrl}" target="_blank">${item.shortUrl}</a></p>
                 <p><strong>URL Asli:</strong> ${item.originalUrl}</p>
-                <p><strong>Durasi Aktif Hingga:</strong> ${new Date(item.expiry).toLocaleString('id-ID')} ${isExpired ? '<b style="color:#ff004f;">(Kedaluwarsa)</b>' : ''}</p>
+                <p><strong>Durasi Aktif:</strong> ${expiryText}</p>
             </div>
             <div class="actions">
                 <button class="btn" onclick="copyToClipboard('${item.shortUrl}')">Salin Link</button>
@@ -89,16 +101,26 @@ function renderList() {
     });
 }
 
-// Proses Pembuatan Link dengan Loading & Progress Bar
+// Proses Pembuatan Link
 function handleCreateLink(e) {
     e.preventDefault();
 
-    const title = document.getElementById("title").value;
-    const originalUrl = document.getElementById("originalUrl").value;
+    const title = document.getElementById("title").value.trim();
+    const originalUrl = document.getElementById("originalUrl").value.trim();
     const customSlug = document.getElementById("customSlug").value.trim().replace(/\s+/g, '-');
+    const durationType = document.getElementById("durationType").value;
     const expiry = document.getElementById("expiry").value;
 
-    // Format Link: https://[domain]/?/[nama link]
+    // --- FIX VALIDASI: Title, URL Asli, dan Nama Link tidak boleh sama ---
+    const lowerTitle = title.toLowerCase();
+    const lowerOriginal = originalUrl.toLowerCase();
+    const lowerSlug = customSlug.toLowerCase();
+
+    if (lowerTitle === lowerOriginal || lowerTitle === lowerSlug || lowerOriginal === lowerSlug) {
+        alert("Validasi Gagal: Title, Link Asli, dan Nama Link (Custom Slug) tidak boleh ada yang sama persis!");
+        return;
+    }
+
     const shortUrl = window.location.origin + "/?/" + customSlug;
 
     // Cek duplikasi slug
@@ -123,7 +145,7 @@ function handleCreateLink(e) {
             clearInterval(interval);
             
             // Simpan Data
-            links.push({ title, originalUrl, shortUrl, slug: customSlug, expiry });
+            links.push({ title, originalUrl, shortUrl, slug: customSlug, durationType, expiry });
             saveLinks(links);
 
             alert("Link berhasil diperpendek!");
